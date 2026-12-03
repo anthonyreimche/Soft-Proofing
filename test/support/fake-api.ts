@@ -8,9 +8,10 @@
 // setStageTexture record each call, prewarmStages counts its calls, the
 // settings are a Map that tells its listeners of each write, pickFile answers
 // with whatever the test queued, and the dialogs record what they were asked
-// and answer as the test says. The UI kit's controls are plain elements: a
-// Toggle is a checkbox, a Select a native select (with optgroups), a Button a
-// button.
+// and answer as the test says, and notify records each notice and whether it
+// was closed. The UI kit's controls are plain elements: a Toggle is a
+// checkbox, a Select a native select (with optgroups), a Button a button naming its size,
+// LoadingDots its label, Text a span naming its tone; useDelayedFlag waits WAIT_DELAY_MS, as core's does.
 
 import * as React from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
@@ -19,11 +20,14 @@ import type {
   ButtonProps,
   ConfirmDialogOptions,
   KeyActionContribution,
+  LoadingDotsProps,
+  NoticeOptions,
   PanelContribution,
   ProcessingStageContribution,
   SafelightAPI,
   SelectProps,
   StageTextureData,
+  TextProps,
   ToggleProps,
   UITokens,
 } from "../../src/safelight";
@@ -59,12 +63,20 @@ type FakeMembers = Pick<
 > & {
   settings: SafelightAPI["settings"];
   keybindings: Pick<SafelightAPI["keybindings"], "getBinding">;
-  ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "Row" | "Select" | "Stack" | "Toggle" | "tokens" | "alertDialog" | "confirmDialog">;
+  ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "LoadingDots" | "Row" | "Select" | "Stack" | "Text" | "Toggle" | "tokens" | "useDelayedFlag" | "alertDialog" | "confirmDialog" | "notify">;
   develop: Pick<SafelightAPI["develop"], "setViewValues" | "prewarmStages">;
   presets: Pick<SafelightAPI["presets"], "pickFile">;
   navigation: Pick<SafelightAPI["navigation"], "current">;
   stores: { useDevelopStore: Store<DevelopSlice>; useUIStore: Store<UiSlice>; create: SafelightAPI["stores"]["create"] };
 };
+
+export interface Notice {
+  options: NoticeOptions;
+  closed: boolean;
+}
+
+/** How long the fake useDelayedFlag waits before it turns true. */
+export const WAIT_DELAY_MS = 40;
 
 export interface Rig {
   api: SafelightAPI;
@@ -87,6 +99,7 @@ export interface Rig {
   confirms: ConfirmDialogOptions[];
   /** What the next confirmDialog answers. */
   confirmAnswer: boolean;
+  notices: Notice[];
 }
 
 const TOKENS = {
@@ -108,7 +121,13 @@ export function fakeApi(): Rig {
   let prewarms = 0;
   const settings = new Map<string, unknown>();
   const settingListeners = new Set<(key: string, value: unknown) => void>();
-  const rig = { picks: [] as (File | null)[], alerts: [] as { title: string; message: string }[], confirms: [] as ConfirmDialogOptions[], confirmAnswer: true };
+  const rig = {
+    picks: [] as (File | null)[],
+    alerts: [] as { title: string; message: string }[],
+    confirms: [] as ConfirmDialogOptions[],
+    confirmAnswer: true,
+    notices: [] as Notice[],
+  };
 
   const develop = create<DevelopSlice>()(() => ({
     photoId: "p1",
@@ -122,14 +141,14 @@ export function fakeApi(): Rig {
   const ui = create<UiSlice>()(() => ({ activeModule: "develop" }));
   const nav = { module: "develop" };
 
-  function Select({ value, onChange, options, groups, ariaLabel, disabled }: SelectProps) {
+  function Select({ value, onChange, options, groups, ariaLabel, disabled, title }: SelectProps) {
     const option = (o: { value: string; label: string }) => React.createElement("option", { key: o.value, value: o.value }, o.label);
     const children = groups
       ? groups.map((g, i) => React.createElement("optgroup", { key: i, label: g.title }, g.items.map(option)))
       : (options ?? []).map(option);
     return React.createElement(
       "select",
-      { value, disabled, "aria-label": ariaLabel, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onChange(e.target.value) },
+      { value, disabled, title, "aria-label": ariaLabel, onChange: (e: React.ChangeEvent<HTMLSelectElement>) => onChange(e.target.value) },
       children,
     );
   }
@@ -143,8 +162,29 @@ export function fakeApi(): Rig {
     );
   }
 
-  function Button({ children, onClick, disabled, title }: ButtonProps) {
-    return React.createElement("button", { type: "button", onClick, disabled, title }, children);
+  function Button({ children, onClick, disabled, title, size = "md" }: ButtonProps) {
+    return React.createElement("button", { type: "button", onClick, disabled, title, "data-size": size }, children);
+  }
+
+  function LoadingDots({ label }: LoadingDotsProps) {
+    return React.createElement("span", null, label);
+  }
+
+  function Text({ children, tone = "primary", role, title }: TextProps) {
+    return React.createElement("span", { "data-tone": tone, role, title }, children);
+  }
+
+  function useDelayedFlag(active: boolean, ms: number = WAIT_DELAY_MS): boolean {
+    const [shown, setShown] = React.useState(false);
+    React.useEffect(() => {
+      if (!active) {
+        setShown(false);
+        return;
+      }
+      const timer = setTimeout(() => setShown(true), ms);
+      return () => clearTimeout(timer);
+    }, [active, ms]);
+    return active && shown;
   }
 
   const box = ({ children }: { children?: React.ReactNode }) => React.createElement("div", null, children);
@@ -174,15 +214,26 @@ export function fakeApi(): Rig {
       Button,
       Field: ({ label, hint, children }) =>
         React.createElement("div", null, React.createElement("span", null, label), children, hint ? React.createElement("p", null, hint) : null),
+      LoadingDots,
       Row: box,
       Select,
       Stack: box,
+      Text,
       Toggle,
       tokens: TOKENS,
+      useDelayedFlag,
       alertDialog: async (o) => void rig.alerts.push({ title: o.title, message: o.message }),
       confirmDialog: async (o) => {
         rig.confirms.push(o);
         return rig.confirmAnswer;
+      },
+      notify: (notice) => {
+        const entry: Notice = { options: typeof notice === "string" ? { message: notice } : { ...notice }, closed: false };
+        rig.notices.push(entry);
+        return {
+          update: (next) => void Object.assign(entry.options, next),
+          close: () => void (entry.closed = true),
+        };
       },
     },
     develop: {

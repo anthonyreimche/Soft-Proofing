@@ -919,7 +919,7 @@ function K(e, t) {
 	if (n) return (e) => ce(n.lut, Re(e, n.pcs));
 	if (e.matrixShaper) {
 		let { matrix: t, curves: n } = e.matrixShaper, r = f(t);
-		if (!r) throw Error("The profile's colorants are singular.");
+		if (!r) throw Error("The profile's colourants are singular.");
 		let i = n.map(Ve);
 		return (e) => {
 			let t = u(r, e);
@@ -1175,19 +1175,22 @@ var st = {
 	link: "Device link",
 	abst: "Abstract",
 	nmcl: "Named colour"
-}, lt = {
-	loading: "Reading the profile…",
-	preparing: "Preparing the proof…",
-	missing: "The profile chosen isn't available any more. Choose another."
-}, ut = "Removed profile";
-function dt(e) {
+}, lt = { missing: "The profile chosen isn't available any more. Choose another." }, ut = {
+	loading: "Reading the profile",
+	preparing: "Preparing the proof"
+}, dt = "Removed profile";
+function ft(e) {
 	return `${ct[e.deviceClass]} · ${e.colourSpace} · ICC ${e.version.toFixed(1)}`;
 }
-var ft = {
+var pt = {
 	loading: "loading…",
 	unreadable: "can't be read"
-};
-function pt(e, t, n) {
+}, mt = (e) => `${e.label} (${pt[e.reason]})`;
+function ht(e, t) {
+	return e?.user ? `${e.label}
+${ft(e.profile)}` : t ? mt(t) : void 0;
+}
+function gt(e, t, n) {
 	let r = Object.keys(st).map((t) => ({
 		title: st[t],
 		items: e.filter((e) => e.group === t).map((e) => ({
@@ -1196,112 +1199,105 @@ function pt(e, t, n) {
 		}))
 	})).filter((e) => e.items.length > 0), i = t.map((e) => ({
 		value: e.id,
-		label: `${e.label} (${ft[e.reason]})`
+		label: mt(e)
 	}));
 	return e.some((e) => e.id === n) || t.some((e) => e.id === n) || i.push({
 		value: n,
-		label: ut
+		label: dt
 	}), i.length > 0 && r.push({
 		title: "Not available",
 		items: i
 	}), r;
 }
-function mt(e) {
+function _t(e) {
 	let [, t] = X.useReducer((e) => e + 1, 0);
 	return X.useEffect(() => e.subscribe(t), [e]), {
 		entries: e.entries(),
 		unavailable: e.unavailable()
 	};
 }
-function ht({ view: e, library: t }) {
-	let { Toggle: n, Select: r, Field: i, Stack: a, Row: o, Button: s, tokens: c, alertDialog: l, confirmDialog: u } = Z.ui, { entries: d, unavailable: f } = mt(t), p = e.store((e) => e.on), m = e.store((e) => e.prefs), h = e.store((e) => e.status), g = e.store((e) => e.error), _ = Z.stores.useDevelopStore((e) => e.proof), v = d.find((e) => e.id === m.profile), y = (v?.user ? v : null) ?? f.find((e) => e.id === m.profile && e.reason === "unreadable") ?? null, b = (e, t) => Z.settings.set(tt[e], t), x = (e, t = c.textMuted) => /* @__PURE__ */ X.createElement("div", { style: {
-		color: t,
-		fontSize: 11
-	} }, e);
-	async function S() {
+function vt({ view: e, library: t }) {
+	let { Toggle: n, Select: r, Field: i, Stack: a, Row: o, Button: s, LoadingDots: c, Text: l, useDelayedFlag: u, alertDialog: d, confirmDialog: f } = Z.ui, { entries: p, unavailable: m } = _t(t), h = e.store((e) => e.on), g = e.store((e) => e.prefs), _ = e.store((e) => e.status), v = e.store((e) => e.error), y = p.find((e) => e.id === g.profile), b = (y?.user ? y : null) ?? m.find((e) => e.id === g.profile && e.reason === "unreadable") ?? null, x = (e, t) => Z.settings.set(tt[e], t), S = h ? ut[_] : void 0, C = u(S !== void 0);
+	async function w() {
 		let e = await Z.presets.pickFile(".icc,.icm");
 		if (!e) return;
 		let n = await e.arrayBuffer().then((e) => new Uint8Array(e)).catch(() => null), r = n ? await t.add(n, e.name) : {
 			ok: !1,
 			error: R.unreadable
 		};
-		r.ok ? b("profile", r.entry.id) : await l({
+		r.ok ? x("profile", r.entry.id) : await d({
 			title: "Couldn't add this profile",
 			message: r.error
 		});
 	}
-	async function C() {
-		y && await u({
-			title: `Remove ${y.label}?`,
+	async function T() {
+		b && await f({
+			title: `Remove ${b.label}?`,
 			message: "Safelight forgets this profile. The file you added it from isn't touched.",
 			confirmLabel: "Remove",
 			variant: "danger"
-		}) && (b("profile", te), await t.remove(y.id));
+		}) && (x("profile", te), await t.remove(b.id));
 	}
-	let w = h === "failed" ? `Couldn't prepare the proof: ${g ?? "unknown error"}` : lt[h];
-	return /* @__PURE__ */ X.createElement("div", { style: { padding: 8 } }, /* @__PURE__ */ X.createElement(a, { gap: 8 }, /* @__PURE__ */ X.createElement(n, {
+	let E = _ === "failed" ? `Couldn't prepare the proof: ${v ?? "unknown error"}` : lt[_];
+	return /* @__PURE__ */ X.createElement("div", { style: { padding: 12 } }, /* @__PURE__ */ X.createElement(a, { gap: 8 }, /* @__PURE__ */ X.createElement(n, {
 		label: "Show soft proof",
 		ariaLabel: "Show soft proof",
-		checked: p,
+		checked: h,
 		onChange: () => e.store.getState().toggle()
-	}), /* @__PURE__ */ X.createElement(i, {
-		label: "Profile",
-		hint: v?.user ? dt(v.profile) : void 0
-	}, /* @__PURE__ */ X.createElement(r, {
-		value: m.profile,
-		groups: pt(d, f, m.profile),
+	}), /* @__PURE__ */ X.createElement(i, { label: "Profile" }, /* @__PURE__ */ X.createElement(r, {
+		value: g.profile,
+		title: ht(y, m.find((e) => e.id === g.profile)),
+		groups: gt(p, m, g.profile),
 		ariaLabel: "Profile",
-		onChange: (e) => b("profile", e)
+		onChange: (e) => x("profile", e)
 	})), /* @__PURE__ */ X.createElement(o, { gap: 6 }, /* @__PURE__ */ X.createElement(s, {
-		size: "sm",
 		variant: "secondary",
-		onClick: () => void S(),
+		onClick: () => void w(),
 		title: "Add an ICC profile (.icc or .icm) for a printer and paper, or a screen"
-	}, "Add profile…"), y ? /* @__PURE__ */ X.createElement(s, {
-		size: "sm",
+	}, "Add profile…"), b ? /* @__PURE__ */ X.createElement(s, {
 		variant: "ghost",
-		onClick: () => void C()
+		onClick: () => void T()
 	}, "Remove") : null), /* @__PURE__ */ X.createElement(i, { label: "Rendering intent" }, /* @__PURE__ */ X.createElement(r, {
-		value: String(m.intent),
+		value: String(g.intent),
 		ariaLabel: "Rendering intent",
 		options: Object.values(z).map((e) => ({
 			value: String(e),
 			label: et[e]
 		})),
-		onChange: (e) => b("intent", Number(e))
-	})), m.intent === z.absolute ? null : /* @__PURE__ */ X.createElement(n, {
+		onChange: (e) => x("intent", Number(e))
+	})), g.intent === z.absolute ? null : /* @__PURE__ */ X.createElement(n, {
 		label: "Black point compensation",
 		ariaLabel: "Black point compensation",
-		checked: m.blackPointCompensation,
-		onChange: (e) => b("blackPointCompensation", e)
+		checked: g.blackPointCompensation,
+		onChange: (e) => x("blackPointCompensation", e)
 	}), /* @__PURE__ */ X.createElement(n, {
 		label: "Simulate paper and ink",
 		ariaLabel: "Simulate paper and ink",
-		checked: m.simulatePaper,
-		onChange: (e) => b("simulatePaper", e)
+		checked: g.simulatePaper,
+		onChange: (e) => x("simulatePaper", e)
 	}), /* @__PURE__ */ X.createElement(n, {
 		label: "Gamut warning",
 		ariaLabel: "Gamut warning",
-		checked: m.gamutWarning,
-		onChange: (e) => b("gamutWarning", e)
-	}), m.gamutWarning ? /* @__PURE__ */ X.createElement(i, { label: "Warning colour" }, /* @__PURE__ */ X.createElement(r, {
-		value: m.warnColour,
+		checked: g.gamutWarning,
+		onChange: (e) => x("gamutWarning", e)
+	}), g.gamutWarning ? /* @__PURE__ */ X.createElement(i, { label: "Warning colour" }, /* @__PURE__ */ X.createElement(r, {
+		value: g.warnColour,
 		ariaLabel: "Gamut warning colour",
 		options: Object.keys(Y).map((e) => ({
 			value: e,
 			label: Y[e].label
 		})),
-		onChange: (e) => b("warnColour", e)
-	})) : null, p && w ? x(w, h === "failed" ? c.textPrimary : c.textMuted) : null, p && _ ? x("Safelight's export colour space proof is on too, so the photo is proofed twice. Turn it off with Proof in the status bar.") : null));
+		onChange: (e) => x("warnColour", e)
+	})) : null, C && S ? /* @__PURE__ */ X.createElement(l, { tone: "muted" }, /* @__PURE__ */ X.createElement(c, { label: S })) : null, h && E ? /* @__PURE__ */ X.createElement(l, { tone: _ === "failed" ? "primary" : "muted" }, E) : null));
 }
 //#endregion
 //#region src/profile-bytes.ts
-var gt = "safelight-soft-proofing", _t = 1, Q = "profiles";
-function vt(e = () => globalThis.indexedDB) {
+var yt = "safelight-soft-proofing", bt = 1, Q = "profiles";
+function xt(e = () => globalThis.indexedDB) {
 	let t = null, n = () => new Promise((n, r) => {
 		let i = e();
 		if (!i) return r(/* @__PURE__ */ Error("IndexedDB isn't available"));
-		let a = i.open(gt, _t);
+		let a = i.open(yt, bt);
 		a.onupgradeneeded = () => {
 			a.result.objectStoreNames.contains(Q) || a.result.createObjectStore(Q);
 		}, a.onsuccess = () => {
@@ -1332,7 +1328,7 @@ function vt(e = () => globalThis.indexedDB) {
 		}
 	};
 }
-var yt = `
+var St = `
 {
   if (${i} != 0) {
     highp ivec2 spSize = textureSize(${o}, 0);
@@ -1350,7 +1346,7 @@ var yt = `
   }
 }
 `;
-function bt() {
+function Ct() {
 	return {
 		id: t,
 		name: "Soft proof",
@@ -1381,43 +1377,43 @@ function bt() {
 			kind: "lut",
 			format: "rgba16f"
 		}],
-		glsl: yt,
+		glsl: St,
 		dormantWhen: { [i]: 0 }
 	};
 }
 //#endregion
 //#region src/space.ts
-var xt = S([
+var wt = S([
 	[.708, .292],
 	[.17, .797],
 	[.131, .046]
-], C), St = f(xt);
-function Ct(e) {
-	return u(xt, [
+], C), Tt = f(wt);
+function Et(e) {
+	return u(wt, [
 		w(e[0]),
 		w(e[1]),
 		w(e[2])
 	]);
 }
-function wt(e) {
-	let t = u(St, e);
+function Dt(e) {
+	let t = u(Tt, e);
 	return [
 		T(t[0]),
 		T(t[1]),
 		T(t[2])
 	];
 }
-var Tt = (e, t, n, r) => ((n * e + r) * e + t) * 4, Et = 2, Dt = () => new Promise((e) => setTimeout(e, 0));
-async function Ot(e, t = {}) {
+var Ot = (e, t, n, r) => ((n * e + r) * e + t) * 4, kt = 2, At = () => new Promise((e) => setTimeout(e, 0));
+async function jt(e, t = {}) {
 	let n = t.size ?? 33, r = new Float32Array(n * n * n * 4), i = 1 / (n - 1);
 	for (let a = 0; a < n; a++) {
-		if (a % Et === 0 && (await Dt(), t.signal?.aborted)) return null;
+		if (a % kt === 0 && (await At(), t.signal?.aborted)) return null;
 		for (let t = 0; t < n; t++) for (let o = 0; o < n; o++) {
-			let s = Ct([
+			let s = Et([
 				o * i,
 				a * i,
 				t * i
-			]), c = wt(e.proof(s)), l = Tt(n, o, a, t);
+			]), c = Dt(e.proof(s)), l = Ot(n, o, a, t);
 			r[l] = c[0], r[l + 1] = c[1], r[l + 2] = c[2], r[l + 3] = e.gamut(s);
 		}
 	}
@@ -1430,9 +1426,9 @@ async function Ot(e, t = {}) {
 }
 //#endregion
 //#region src/view.ts
-var kt = 4, At = O[0].profile.matrixShaper.matrix;
-function jt(e, t) {
-	let n = Y[e].rgb, [r, i, a] = wt(u(At, [
+var Mt = 4, Nt = O[0].profile.matrixShaper.matrix;
+function Pt(e, t) {
+	let n = Y[e].rgb, [r, i, a] = Dt(u(Nt, [
 		w(n[0]),
 		w(n[1]),
 		w(n[2])
@@ -1444,8 +1440,8 @@ function jt(e, t) {
 		+!!t
 	];
 }
-var Mt = (e, t) => `${e}|${t.intent}|${t.blackPointCompensation}|${t.simulatePaper}`;
-function Nt(e, n, r = {}) {
+var Ft = (e, t) => `${e}|${t.intent}|${t.blackPointCompensation}|${t.simulatePaper}`;
+function It(e, n, r = {}) {
 	let c = r.tableSize ?? 33, l = r.warmWaitMs ?? 2e3, u = e.stores.create((t, n) => ({
 		on: !1,
 		prefs: at(e.settings),
@@ -1473,7 +1469,7 @@ function Nt(e, n, r = {}) {
 		}), p = n);
 	}
 	function b(e, t) {
-		for (d.delete(e), d.set(e, t); d.size > kt;) d.delete(d.keys().next().value);
+		for (d.delete(e), d.set(e, t); d.size > Mt;) d.delete(d.keys().next().value);
 	}
 	function x() {
 		f?.stop.abort(), f = null;
@@ -1487,7 +1483,7 @@ function Nt(e, n, r = {}) {
 		}, _("preparing");
 		let i;
 		try {
-			i = await Ot($e(n.profile, {
+			i = await jt($e(n.profile, {
 				intent: t.intent,
 				blackPointCompensation: t.blackPointCompensation,
 				simulatePaper: t.simulatePaper
@@ -1522,14 +1518,14 @@ function Nt(e, n, r = {}) {
 			x(), v(null), _(n.isLoading(t.profile) ? "loading" : "missing");
 			return;
 		}
-		let o = Mt(r.id, t), c = d.get(o);
+		let o = Ft(r.id, t), c = d.get(o);
 		if (!c) f?.key !== o && S(o, t, r);
 		else {
 			x();
 			try {
 				y(c), v({
 					[s(i)]: 1,
-					[s(a)]: jt(t.warnColour, t.gamutWarning)
+					[s(a)]: Pt(t.warnColour, t.gamutWarning)
 				});
 			} catch (e) {
 				C(e);
@@ -1584,17 +1580,35 @@ function $(e) {
 }
 //#endregion
 //#region src/index.tsx
-var Pt = null;
-function Ft(e, t = vt()) {
+var Lt = "Safelight's export colour space proof is on too, so the photo is proofed twice. Turn it off with Proof in the status bar.", Rt = null;
+function zt(e, t) {
+	let n = null, r = () => {
+		let r = t.store.getState().on && e.stores.useDevelopStore.getState().proof && $(e);
+		r && !n ? n = e.ui.notify({
+			message: Lt,
+			tone: "warning"
+		}) : !r && n && (n.close(), n = null);
+	}, i = [
+		t.store.subscribe(r),
+		e.stores.useDevelopStore.subscribe(r),
+		e.stores.useUIStore.subscribe(r)
+	];
+	return r(), () => {
+		for (let e of i) e();
+		n?.close(), n = null;
+	};
+}
+function Bt(e, t = xt()) {
 	ot(e);
-	let i = new Fe(e.settings, t), a = Nt(e, i);
-	Pt = {
+	let i = new Fe(e.settings, t), a = It(e, i);
+	Rt = {
 		host: e,
-		view: a
-	}, e.registerProcessingStage(bt()), e.registerPanel({
+		view: a,
+		stopNotice: zt(e, a)
+	}, e.registerProcessingStage(Ct()), e.registerPanel({
 		id: n,
 		title: "Soft Proofing",
-		component: () => /* @__PURE__ */ X.createElement(ht, {
+		component: () => /* @__PURE__ */ X.createElement(vt, {
 			view: a,
 			library: i
 		}),
@@ -1613,18 +1627,18 @@ function Ft(e, t = vt()) {
 		}
 	});
 }
-function It() {
-	let e = Pt;
+function Vt() {
+	let e = Rt;
 	if (e) {
-		Pt = null;
+		Rt = null;
 		try {
-			e.view.stop(), e.host.unregisterProcessingStage(t);
+			e.stopNotice(), e.view.stop(), e.host.unregisterProcessingStage(t);
 		} catch (e) {
 			console.warn("[soft-proofing] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { e as EXTENSION_ID, Ft as activate, It as deactivate };
+export { e as EXTENSION_ID, Bt as activate, Vt as deactivate };
 
 //# sourceMappingURL=index.js.map

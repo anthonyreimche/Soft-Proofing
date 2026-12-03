@@ -7,7 +7,7 @@ import { ProofPanel } from "../src/Panel";
 import { PREF_KEYS } from "../src/prefs";
 import { React, initRuntime } from "../src/rt";
 import { createView, type View } from "../src/view";
-import { fakeApi, type Rig } from "./support/fake-api";
+import { WAIT_DELAY_MS, fakeApi, type Rig } from "./support/fake-api";
 import { buildProfile, descTag, lutN } from "./support/icc-builder";
 
 let rig: Rig;
@@ -121,12 +121,56 @@ describe("the panel", () => {
     expect(screen.queryByText("Remove")).toBeNull();
   });
 
-  it("describes the profile chosen", async () => {
-    const added = await library.add(new Uint8Array(await printerFile("Pearl").arrayBuffer()), "Pearl.icc");
+  it("names and describes the profile chosen in the profile list's tooltip, as a long name is cut off in the list", async () => {
+    const name = "Coated FOGRA39 (ISO 12647-2:2004)";
+    const added = await library.add(new Uint8Array(await printerFile(name).arrayBuffer()), `${name}.icc`);
     if (!added.ok) throw new Error(added.error);
     rig.api.settings.set(PREF_KEYS.profile, added.entry.id);
     draw();
-    expect(screen.getByText("Printer · CMY · ICC 2.1")).toBeTruthy();
+    expect(select("Profile").title).toBe(`${name}
+Printer · CMY · ICC 2.1`);
+    expect(screen.queryByText("Printer · CMY · ICC 2.1")).toBeNull();
+  });
+
+  it("names a profile that can't be read in the profile list's tooltip", async () => {
+    rig.api.settings.set(LIST_KEY, [{ id: "user:lost", label: "Lost Paper" }]);
+    rig.api.settings.set(PREF_KEYS.profile, "user:lost");
+    await library.sync();
+    draw();
+    expect(select("Profile").title).toBe("Lost Paper (can't be read)");
+  });
+
+  it("pads its body and sizes its buttons as the core panels in the dock do", async () => {
+    const added = await library.add(new Uint8Array(await printerFile("Pearl").arrayBuffer()), "Pearl.icc");
+    if (!added.ok) throw new Error(added.error);
+    rig.api.settings.set(PREF_KEYS.profile, added.entry.id);
+    const { container } = draw();
+    expect((container.firstElementChild as HTMLElement).style.padding).toBe("12px");
+    expect(screen.getByText("Add profile…").getAttribute("data-size")).toBe("md");
+    expect(screen.getByText("Remove").getAttribute("data-size")).toBe("md");
+  });
+
+  it("gives a built-in screen no tooltip", () => {
+    draw();
+    expect(select("Profile").title).toBe("");
+  });
+
+  it("shows the wait for a profile being read only once it has gone on a while", async () => {
+    view.stop();
+    const pending: ProfileBytes = { get: () => new Promise(() => {}), put: async () => {}, remove: async () => {} };
+    library = new ProfileLibrary(rig.api.settings, pending);
+    rig.api.settings.set(LIST_KEY, [{ id: "user:slow", label: "Slow Paper" }]);
+    rig.api.settings.set(PREF_KEYS.profile, "user:slow");
+    view = createView(rig.api, library, { tableSize: 3, warmWaitMs: 0 });
+    draw();
+    fireEvent.click(checkbox("Show soft proof"));
+    expect(view.store.getState().status).toBe("loading");
+    expect(screen.queryByText("Reading the profile")).toBeNull();
+    await new Promise((r) => setTimeout(r, WAIT_DELAY_MS / 2));
+    expect(screen.queryByText("Reading the profile")).toBeNull();
+    await waitFor(() => expect(screen.getByText("Reading the profile")).toBeTruthy());
+    expect(screen.queryByText(/Reading the profile…/)).toBeNull();
+    expect(screen.getByText("Reading the profile").closest("[data-tone]")?.getAttribute("data-tone")).toBe("muted");
   });
 
   it("says when the profile chosen is gone", async () => {
@@ -134,6 +178,15 @@ describe("the panel", () => {
     draw();
     fireEvent.click(checkbox("Show soft proof"));
     await waitFor(() => expect(screen.getByText(/isn't available any more/)).toBeTruthy());
+    expect(screen.getByText(/isn't available any more/).getAttribute("data-tone")).toBe("muted");
+  });
+
+  it("says in the main text colour when the proof couldn't be prepared", () => {
+    draw();
+    act(() => view.store.setState({ on: true }));
+    act(() => view.store.setState({ status: "failed", error: "The profile's colourants are singular." }));
+    const line = screen.getByText(/Couldn't prepare the proof: The profile's colourants are singular\./);
+    expect(line.getAttribute("data-tone")).toBe("primary");
   });
 
   it("lists a profile that can't be read under its own name, and lets it be removed", async () => {
@@ -157,11 +210,10 @@ describe("the panel", () => {
     expect(screen.queryByText("Removed profile")).toBeNull();
   });
 
-  it("notes when Safelight's own export proof is on too", () => {
+  it("puts no line in the panel when Safelight's own export proof is on too", () => {
     draw();
-    expect(screen.queryByText(/export colour space proof is on too/)).toBeNull();
     act(() => rig.develop.setState({ proof: true }));
     fireEvent.click(checkbox("Show soft proof"));
-    expect(screen.getByText(/export colour space proof is on too/)).toBeTruthy();
+    expect(screen.queryByText(/export colour space proof is on too/)).toBeNull();
   });
 });

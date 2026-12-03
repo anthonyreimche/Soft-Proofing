@@ -21,10 +21,10 @@ A Safelight extension that shows on the Develop canvas how a photo will look pri
 ## What it shows
 
 - The proof is made from the photo as you've edited it, before Safelight encodes it for your screen, so wide-gamut colour in a RAW file reaches the profile instead of being clipped to sRGB first.
-- The conversion follows the ICC specification as Little CMS implements it, including its black point detection for black point compensation and its gamut check, and is tested against Little CMS's own answers for the printer profiles Windows ships.
+- The conversion follows the ICC specification, including black point detection for black point compensation and a gamut check, and is tested against a reference colour engine's answers for the printer profiles Windows ships (see Credits).
 - Version 2 and 4 profiles are read: LUT-based printer profiles (RGB, CMYK, CMY, grey and up to 15-colour), matrix/TRC screen and colour space profiles, and grey profiles. Device links, abstract and named colour profiles aren't proofing targets and are refused, as are profiles that can only convert one way.
 - How the screen itself shows colour is left to Safelight and your system, as for everything else in Develop.
-- Safelight's own **Proof** toggle in the status bar (version 3 photos) previews the export colour space. With both on, the photo is proofed twice; the panel says so.
+- Safelight's own **Proof** toggle in the status bar (version 3 photos) previews the export colour space. With both on, the photo is proofed twice; Safelight tells you so.
 
 ## A view aid only
 
@@ -32,13 +32,17 @@ The proof is drawn only on the Develop canvas. It never appears in exports, thum
 
 Choosing a profile or intent prepares the proof in a fraction of a second, without holding up the window. Safelight gets the proof ready in the background while you work in Develop, so it appears as soon as you turn it on.
 
-Needs Safelight 3.2.4 or later.
+Needs Safelight 3.2.9 or later.
 
 ## Development
 
 - `npm run check`: typecheck, build and the tests.
-- `npm run fixtures`: records Little CMS's answers for the comparison tests again (Python 3 with Pillow).
+- `npm run fixtures`: records the reference answers for the comparison tests again (Python 3 with Pillow).
 - `npm run test:gpu`: runs the stage on Safelight's real renderer in headless Chromium, from a SafeLight checkout beside this folder (or `SAFELIGHT_CORE`).
+
+## Credits
+
+The conversion, its black point detection and its gamut check follow Little CMS, whose answers (through Pillow's ImageCms) are the reference the comparison tests check against.
 
 ## Licence
 

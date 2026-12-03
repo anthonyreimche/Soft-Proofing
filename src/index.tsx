@@ -12,13 +12,39 @@ import { ProfileLibrary, type ProfileBytes } from "./library";
 import { ProofPanel } from "./Panel";
 import { indexedDbBytes } from "./profile-bytes";
 import { React, initRuntime } from "./rt";
-import type { SafelightAPI } from "./safelight";
+import type { NoticeHandle, SafelightAPI } from "./safelight";
 import { proofStage } from "./stage";
 import { createView, inDevelop, type View } from "./view";
 
 export { EXTENSION_ID };
 
-let active: { host: SafelightAPI; view: View } | null = null;
+const TWICE_NOTICE =
+  "Safelight's export colour space proof is on too, so the photo is proofed twice. Turn it off with Proof in the status bar.";
+
+let active: { host: SafelightAPI; view: View; stopNotice: () => void } | null = null;
+
+/** Keeps a warning up while this proof and core's export colour space proof
+ *  are both on, which proofs the photo twice. Store subscriptions, so it holds
+ *  with the panel closed and for the shortcut too. Develop only: the status
+ *  bar's Proof and the shortcut the notice relies on aren't there elsewhere. */
+function noticeWhenTwice(host: SafelightAPI, view: View): () => void {
+  let twice: NoticeHandle | null = null;
+  const sync = () => {
+    const both = view.store.getState().on && host.stores.useDevelopStore.getState().proof && inDevelop(host);
+    if (both && !twice) twice = host.ui.notify({ message: TWICE_NOTICE, tone: "warning" });
+    else if (!both && twice) {
+      twice.close();
+      twice = null;
+    }
+  };
+  const stops = [view.store.subscribe(sync), host.stores.useDevelopStore.subscribe(sync), host.stores.useUIStore.subscribe(sync)];
+  sync();
+  return () => {
+    for (const s of stops) s();
+    twice?.close();
+    twice = null;
+  };
+}
 
 /** `bytes` is where profiles of the person's own are kept: IndexedDB unless a
  *  test hands it another. */
@@ -26,7 +52,7 @@ export function activate(host: SafelightAPI, bytes: ProfileBytes = indexedDbByte
   initRuntime(host);
   const library = new ProfileLibrary(host.settings, bytes);
   const view = createView(host, library);
-  active = { host, view };
+  active = { host, view, stopNotice: noticeWhenTwice(host, view) };
 
   host.registerProcessingStage(proofStage());
   host.registerPanel({
@@ -54,6 +80,7 @@ export function deactivate(): void {
   // A throw here would skip the host's sweep of this extension's
   // registrations, so a failure is logged instead.
   try {
+    current.stopNotice();
     current.view.stop();
     current.host.unregisterProcessingStage(STAGE_ID);
   } catch (err) {

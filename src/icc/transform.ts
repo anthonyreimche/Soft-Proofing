@@ -89,7 +89,7 @@ export function xyzToDevice(profile: IccProfile, intent: Intent): FromXyz {
   if (profile.matrixShaper) {
     const { matrix, curves } = profile.matrixShaper;
     const toRgb = invert(matrix);
-    if (!toRgb) throw new Error("The profile's colorants are singular.");
+    if (!toRgb) throw new Error("The profile's colourants are singular.");
     const inv = curves.map(inverseOf);
     return (xyz) => {
       const rgb = mul(toRgb, xyz);
