@@ -62,6 +62,7 @@ type FakeMembers = Pick<
   | "setStageTexture"
 > & {
   settings: SafelightAPI["settings"];
+  i18n: SafelightAPI["i18n"];
   keybindings: Pick<SafelightAPI["keybindings"], "getBinding">;
   ui: Pick<SafelightAPI["ui"], "Button" | "Field" | "LoadingDots" | "Row" | "Select" | "Stack" | "Text" | "Toggle" | "tokens" | "useDelayedFlag" | "alertDialog" | "confirmDialog" | "notify">;
   develop: Pick<SafelightAPI["develop"], "setViewValues" | "prewarmStages">;
@@ -100,7 +101,13 @@ export interface Rig {
   /** What the next confirmDialog answers. */
   confirmAnswer: boolean;
   notices: Notice[];
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 const TOKENS = {
   textPrimary: "var(--color-text-primary)",
@@ -110,7 +117,12 @@ const TOKENS = {
   border: "var(--color-border)",
 } as Partial<UITokens> as UITokens;
 
-export function fakeApi(): Rig {
+export function fakeApi({ language = "en", messages = {} as Record<string, string> } = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const stages: ProcessingStageContribution[] = [];
   const unregistered: string[] = [];
   const panels: PanelContribution[] = [];
@@ -209,6 +221,13 @@ export function fakeApi(): Rig {
         return () => void settingListeners.delete(cb);
       },
     },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     keybindings: { getBinding: (id) => keys.find((k) => k.id === id)?.defaultCombo ?? "" },
     ui: {
       Button,
@@ -256,6 +275,7 @@ export function fakeApi(): Rig {
     viewValues,
     textures,
     prewarms: () => prewarms,
+    asked,
     settings,
     develop,
     ui,

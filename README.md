@@ -32,7 +32,11 @@ The proof is drawn only on the Develop canvas. It never appears in exports, thum
 
 Choosing a profile or intent prepares the proof in a fraction of a second, without holding up the window. Safelight gets the proof ready in the background while you work in Develop, so it appears as soon as you turn it on.
 
-Needs Safelight 3.2.9 or later.
+Needs Safelight 3.2.11 or later.
+
+## Languages
+
+From 1.1.0, on Safelight 3.2.11 or newer, the panel, its messages and the shortcut's name follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Profile names stay as each profile gives them.
 
 ## Development
 

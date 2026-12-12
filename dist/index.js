@@ -121,8 +121,8 @@ function T(e) {
 }
 //#endregion
 //#region src/builtins.ts
-var E = (e) => w(Math.min(1, Math.max(0, e))), ee = (e) => Math.max(0, e) ** (563 / 256);
-function D(e, t, n) {
+var E = (e) => w(Math.min(1, Math.max(0, e))), D = (e) => Math.max(0, e) ** (563 / 256);
+function O(e, t, n) {
 	return {
 		description: e,
 		version: 4,
@@ -144,11 +144,11 @@ function D(e, t, n) {
 		grayTrc: null
 	};
 }
-var O = [
+var k = [
 	{
 		id: "screen:srgb",
 		label: "sRGB",
-		profile: D("sRGB", [
+		profile: O("sRGB", [
 			[.64, .33],
 			[.3, .6],
 			[.15, .06]
@@ -157,7 +157,7 @@ var O = [
 	{
 		id: "screen:display-p3",
 		label: "Display P3",
-		profile: D("Display P3", [
+		profile: O("Display P3", [
 			[.68, .32],
 			[.265, .69],
 			[.15, .06]
@@ -166,24 +166,24 @@ var O = [
 	{
 		id: "screen:adobe-rgb",
 		label: "Adobe RGB (1998)",
-		profile: D("Adobe RGB (1998)", [
+		profile: O("Adobe RGB (1998)", [
 			[.64, .33],
 			[.21, .71],
 			[.15, .06]
-		], ee)
+		], D)
 	}
-], te = O[0].id, k = (e) => e > 1 ? 1 : e > 0 ? e : 0;
-function ne(e) {
+], ee = k[0].id, A = (e) => e > 1 ? 1 : e > 0 ? e : 0;
+function te(e) {
 	let t = e.length;
 	if (t === 0) return (e) => e;
 	if (t === 1) return () => e[0];
 	let n = t - 1;
 	return (t) => {
-		let r = k(t) * n, i = r >= n ? n - 1 : Math.floor(r), a = r - i;
+		let r = A(t) * n, i = r >= n ? n - 1 : Math.floor(r), a = r - i;
 		return e[i] + (e[i + 1] - e[i]) * a;
 	};
 }
-function re(e, t = 4096) {
+function ne(e, t = 4096) {
 	let n = new Float64Array(t + 1);
 	for (let r = 0; r <= t; r++) n[r] = e(r / t);
 	let r = n[t] >= n[0];
@@ -200,18 +200,18 @@ function re(e, t = 4096) {
 		return (o + u) / t;
 	};
 }
-function A(e, t, n, r, i, a, o, s, c) {
+function re(e, t, n, r, i, a, o, s, c) {
 	if (n.length - a <= 3) {
 		ie(e, t, n, r, i, a, o, s, c);
 		return;
 	}
-	let l = n[a], u = k(s[a]) * (l - 1), d = l === 1 ? 0 : Math.min(Math.floor(u), l - 2), f = l === 1 ? 0 : u - d, p = new Float64Array(i);
-	if (A(e, t, n, r, i, a + 1, o + d * r[a], s, p), f === 0) {
+	let l = n[a], u = A(s[a]) * (l - 1), d = l === 1 ? 0 : Math.min(Math.floor(u), l - 2), f = l === 1 ? 0 : u - d, p = new Float64Array(i);
+	if (re(e, t, n, r, i, a + 1, o + d * r[a], s, p), f === 0) {
 		c.set(p);
 		return;
 	}
 	let m = new Float64Array(i);
-	A(e, t, n, r, i, a + 1, o + (d + 1) * r[a], s, m);
+	re(e, t, n, r, i, a + 1, o + (d + 1) * r[a], s, m);
 	for (let e = 0; e < i; e++) c[e] = p[e] + (m[e] - p[e]) * f;
 }
 function ie(e, t, n, r, i, a, o, s, c) {
@@ -229,7 +229,7 @@ function ie(e, t, n, r, i, a, o, s, c) {
 		0
 	], p = o;
 	for (let e = 0; e < l; e++) {
-		let t = n[a + e], i = k(s[a + e]) * (t - 1), o = t === 1 ? 0 : Math.min(Math.floor(i), t - 2);
+		let t = n[a + e], i = A(s[a + e]) * (t - 1), o = t === 1 ? 0 : Math.min(Math.floor(i), t - 2);
 		u[e] = o, d[e] = t === 1 ? 0 : i - o, f[e] = r[a + e], p += o * f[e];
 	}
 	if (l === 2) {
@@ -291,14 +291,14 @@ function se(e, t) {
 			let n = oe.get(e.table);
 			n || (n = ae(e.grid, e.outputs), oe.set(e.table, n));
 			let r = new Float64Array(e.outputs);
-			return A(e.trilinear === !0, e.table, e.grid, n, e.outputs, 0, 0, t, r), r;
+			return re(e.trilinear === !0, e.table, e.grid, n, e.outputs, 0, 0, t, r), r;
 		}
 	}
 }
 function ce(e, t) {
 	let n = Float64Array.from({ length: e.inputs }, (e, n) => t[n]);
 	for (let t of e.steps) n = se(t, n);
-	for (let e = 0; e < n.length; e++) n[e] = k(n[e]);
+	for (let e = 0; e < n.length; e++) n[e] = A(n[e]);
 	return n;
 }
 //#endregion
@@ -373,7 +373,7 @@ function P(e, t, n) {
 		let i = new Float64Array(r);
 		for (let n = 0; n < r; n++) i[n] = e.u16(t + 12 + n * 2) / 65535;
 		return {
-			curve: ne(i),
+			curve: te(i),
 			size: 12 + r * 2
 		};
 	}
@@ -413,7 +413,7 @@ var me = (e) => e.every((e, t) => Math.abs(e - +(t % 4 == 0)) < 1e-6);
 function he(e) {
 	return {
 		kind: "curves",
-		curves: e.map((e) => ne(e))
+		curves: e.map((e) => te(e))
 	};
 }
 function ge(e, t, n) {
@@ -712,7 +712,7 @@ var I = "profiles", L = "user:", R = {
 function je(e) {
 	return e.deviceClass === "prtr" ? "print" : e.deviceClass === "mntr" || e.deviceClass === "spac" && e.colourSpace === "RGB" ? "screen" : "other";
 }
-var Me = O.map(({ id: e, label: t, profile: n }) => ({
+var Me = k.map(({ id: e, label: t, profile: n }) => ({
 	id: e,
 	label: t,
 	group: "screen",
@@ -887,7 +887,7 @@ function U(e) {
 var W = (e) => e > 1 ? 1 : e > 0 ? e : 0, Be = /* @__PURE__ */ new WeakMap();
 function Ve(e) {
 	let t = Be.get(e);
-	return t || (t = re(e), Be.set(e, t)), t;
+	return t || (t = ne(e), Be.set(e, t)), t;
 }
 function G(e, t) {
 	let n = H(e.aToB, t);
@@ -1134,7 +1134,7 @@ var Y = {
 	gamutWarning: "gamutWarning",
 	warnColour: "warnColour"
 }, nt = {
-	profile: te,
+	profile: ee,
 	intent: z.relative,
 	blackPointCompensation: !0,
 	simulatePaper: !0,
@@ -1179,35 +1179,35 @@ var st = {
 	loading: "Reading the profile",
 	preparing: "Preparing the proof"
 }, dt = "Removed profile";
-function ft(e) {
-	return `${ct[e.deviceClass]} · ${e.colourSpace} · ICC ${e.version.toFixed(1)}`;
+function ft(e, t) {
+	return `${t(ct[e.deviceClass])} · ${e.colourSpace} · ICC ${e.version.toFixed(1)}`;
 }
 var pt = {
-	loading: "loading…",
-	unreadable: "can't be read"
-}, mt = (e) => `${e.label} (${pt[e.reason]})`;
-function ht(e, t) {
+	loading: "{name} (loading…)",
+	unreadable: "{name} (can't be read)"
+}, mt = (e, t) => t(pt[e.reason], { name: e.label });
+function ht(e, t, n) {
 	return e?.user ? `${e.label}
-${ft(e.profile)}` : t ? mt(t) : void 0;
+${ft(e.profile, n)}` : t ? mt(t, n) : void 0;
 }
-function gt(e, t, n) {
-	let r = Object.keys(st).map((t) => ({
-		title: st[t],
+function gt(e, t, n, r) {
+	let i = Object.keys(st).map((t) => ({
+		title: r(st[t]),
 		items: e.filter((e) => e.group === t).map((e) => ({
 			value: e.id,
 			label: e.label
 		}))
-	})).filter((e) => e.items.length > 0), i = t.map((e) => ({
+	})).filter((e) => e.items.length > 0), a = t.map((e) => ({
 		value: e.id,
-		label: mt(e)
+		label: mt(e, r)
 	}));
-	return e.some((e) => e.id === n) || t.some((e) => e.id === n) || i.push({
+	return e.some((e) => e.id === n) || t.some((e) => e.id === n) || a.push({
 		value: n,
-		label: dt
-	}), i.length > 0 && r.push({
-		title: "Not available",
-		items: i
-	}), r;
+		label: r(dt)
+	}), a.length > 0 && i.push({
+		title: r("Not available"),
+		items: a
+	}), i;
 }
 function _t(e) {
 	let [, t] = X.useReducer((e) => e + 1, 0);
@@ -1217,78 +1217,78 @@ function _t(e) {
 	};
 }
 function vt({ view: e, library: t }) {
-	let { Toggle: n, Select: r, Field: i, Stack: a, Row: o, Button: s, LoadingDots: c, Text: l, useDelayedFlag: u, alertDialog: d, confirmDialog: f } = Z.ui, { entries: p, unavailable: m } = _t(t), h = e.store((e) => e.on), g = e.store((e) => e.prefs), _ = e.store((e) => e.status), v = e.store((e) => e.error), y = p.find((e) => e.id === g.profile), b = (y?.user ? y : null) ?? m.find((e) => e.id === g.profile && e.reason === "unreadable") ?? null, x = (e, t) => Z.settings.set(tt[e], t), S = h ? ut[_] : void 0, C = u(S !== void 0);
-	async function w() {
+	let { Toggle: n, Select: r, Field: i, Stack: a, Row: o, Button: s, LoadingDots: c, Text: l, useDelayedFlag: u, alertDialog: d, confirmDialog: f } = Z.ui, { entries: p, unavailable: m } = _t(t), h = Z.i18n.useT(), g = e.store((e) => e.on), _ = e.store((e) => e.prefs), v = e.store((e) => e.status), y = e.store((e) => e.error), b = p.find((e) => e.id === _.profile), x = (b?.user ? b : null) ?? m.find((e) => e.id === _.profile && e.reason === "unreadable") ?? null, S = (e, t) => Z.settings.set(tt[e], t), C = g ? ut[v] : void 0, w = u(C !== void 0);
+	async function T() {
 		let e = await Z.presets.pickFile(".icc,.icm");
 		if (!e) return;
 		let n = await e.arrayBuffer().then((e) => new Uint8Array(e)).catch(() => null), r = n ? await t.add(n, e.name) : {
 			ok: !1,
 			error: R.unreadable
 		};
-		r.ok ? x("profile", r.entry.id) : await d({
-			title: "Couldn't add this profile",
-			message: r.error
+		r.ok ? S("profile", r.entry.id) : await d({
+			title: h("Couldn't add this profile"),
+			message: h(r.error)
 		});
 	}
-	async function T() {
-		b && await f({
-			title: `Remove ${b.label}?`,
-			message: "Safelight forgets this profile. The file you added it from isn't touched.",
-			confirmLabel: "Remove",
+	async function E() {
+		x && await f({
+			title: h("Remove {name}?", { name: x.label }),
+			message: h("Safelight forgets this profile. The file you added it from isn't touched."),
+			confirmLabel: h("Remove"),
 			variant: "danger"
-		}) && (x("profile", te), await t.remove(b.id));
+		}) && (S("profile", ee), await t.remove(x.id));
 	}
-	let E = _ === "failed" ? `Couldn't prepare the proof: ${v ?? "unknown error"}` : lt[_];
+	let D = y === null ? h("Couldn't prepare the proof: unknown error") : h("Couldn't prepare the proof: {error}", { error: y }), O = lt[v], k = v === "failed" ? D : O && h(O);
 	return /* @__PURE__ */ X.createElement("div", { style: { padding: 12 } }, /* @__PURE__ */ X.createElement(a, { gap: 8 }, /* @__PURE__ */ X.createElement(n, {
-		label: "Show soft proof",
-		ariaLabel: "Show soft proof",
-		checked: h,
+		label: h("Show soft proof"),
+		ariaLabel: h("Show soft proof"),
+		checked: g,
 		onChange: () => e.store.getState().toggle()
-	}), /* @__PURE__ */ X.createElement(i, { label: "Profile" }, /* @__PURE__ */ X.createElement(r, {
-		value: g.profile,
-		title: ht(y, m.find((e) => e.id === g.profile)),
-		groups: gt(p, m, g.profile),
-		ariaLabel: "Profile",
-		onChange: (e) => x("profile", e)
+	}), /* @__PURE__ */ X.createElement(i, { label: h("Profile") }, /* @__PURE__ */ X.createElement(r, {
+		value: _.profile,
+		title: ht(b, m.find((e) => e.id === _.profile), h),
+		groups: gt(p, m, _.profile, h),
+		ariaLabel: h("Profile"),
+		onChange: (e) => S("profile", e)
 	})), /* @__PURE__ */ X.createElement(o, { gap: 6 }, /* @__PURE__ */ X.createElement(s, {
 		variant: "secondary",
-		onClick: () => void w(),
-		title: "Add an ICC profile (.icc or .icm) for a printer and paper, or a screen"
-	}, "Add profile…"), b ? /* @__PURE__ */ X.createElement(s, {
+		onClick: () => void T(),
+		title: h("Add an ICC profile (.icc or .icm) for a printer and paper, or a screen")
+	}, h("Add profile…")), x ? /* @__PURE__ */ X.createElement(s, {
 		variant: "ghost",
-		onClick: () => void T()
-	}, "Remove") : null), /* @__PURE__ */ X.createElement(i, { label: "Rendering intent" }, /* @__PURE__ */ X.createElement(r, {
-		value: String(g.intent),
-		ariaLabel: "Rendering intent",
+		onClick: () => void E()
+	}, h("Remove")) : null), /* @__PURE__ */ X.createElement(i, { label: h("Rendering intent") }, /* @__PURE__ */ X.createElement(r, {
+		value: String(_.intent),
+		ariaLabel: h("Rendering intent"),
 		options: Object.values(z).map((e) => ({
 			value: String(e),
-			label: et[e]
+			label: h(et[e])
 		})),
-		onChange: (e) => x("intent", Number(e))
-	})), g.intent === z.absolute ? null : /* @__PURE__ */ X.createElement(n, {
-		label: "Black point compensation",
-		ariaLabel: "Black point compensation",
-		checked: g.blackPointCompensation,
-		onChange: (e) => x("blackPointCompensation", e)
+		onChange: (e) => S("intent", Number(e))
+	})), _.intent === z.absolute ? null : /* @__PURE__ */ X.createElement(n, {
+		label: h("Black point compensation"),
+		ariaLabel: h("Black point compensation"),
+		checked: _.blackPointCompensation,
+		onChange: (e) => S("blackPointCompensation", e)
 	}), /* @__PURE__ */ X.createElement(n, {
-		label: "Simulate paper and ink",
-		ariaLabel: "Simulate paper and ink",
-		checked: g.simulatePaper,
-		onChange: (e) => x("simulatePaper", e)
+		label: h("Simulate paper and ink"),
+		ariaLabel: h("Simulate paper and ink"),
+		checked: _.simulatePaper,
+		onChange: (e) => S("simulatePaper", e)
 	}), /* @__PURE__ */ X.createElement(n, {
-		label: "Gamut warning",
-		ariaLabel: "Gamut warning",
-		checked: g.gamutWarning,
-		onChange: (e) => x("gamutWarning", e)
-	}), g.gamutWarning ? /* @__PURE__ */ X.createElement(i, { label: "Warning colour" }, /* @__PURE__ */ X.createElement(r, {
-		value: g.warnColour,
-		ariaLabel: "Gamut warning colour",
+		label: h("Gamut warning"),
+		ariaLabel: h("Gamut warning"),
+		checked: _.gamutWarning,
+		onChange: (e) => S("gamutWarning", e)
+	}), _.gamutWarning ? /* @__PURE__ */ X.createElement(i, { label: h("Warning colour") }, /* @__PURE__ */ X.createElement(r, {
+		value: _.warnColour,
+		ariaLabel: h("Gamut warning colour"),
 		options: Object.keys(Y).map((e) => ({
 			value: e,
-			label: Y[e].label
+			label: h(Y[e].label)
 		})),
-		onChange: (e) => x("warnColour", e)
-	})) : null, C && S ? /* @__PURE__ */ X.createElement(l, { tone: "muted" }, /* @__PURE__ */ X.createElement(c, { label: S })) : null, h && E ? /* @__PURE__ */ X.createElement(l, { tone: _ === "failed" ? "primary" : "muted" }, E) : null));
+		onChange: (e) => S("warnColour", e)
+	})) : null, w && C ? /* @__PURE__ */ X.createElement(l, { tone: "muted" }, /* @__PURE__ */ X.createElement(c, { label: h(C) })) : null, g && k ? /* @__PURE__ */ X.createElement(l, { tone: v === "failed" ? "primary" : "muted" }, k) : null));
 }
 //#endregion
 //#region src/profile-bytes.ts
@@ -1426,7 +1426,7 @@ async function jt(e, t = {}) {
 }
 //#endregion
 //#region src/view.ts
-var Mt = 4, Nt = O[0].profile.matrixShaper.matrix;
+var Mt = 4, Nt = k[0].profile.matrixShaper.matrix;
 function Pt(e, t) {
 	let n = Y[e].rgb, [r, i, a] = Dt(u(Nt, [
 		w(n[0]),
@@ -1535,7 +1535,7 @@ function It(e, n, r = {}) {
 		}
 	}
 	let T = null, E = null;
-	function ee(e) {
+	function D(e) {
 		if (typeof requestIdleCallback == "function") {
 			let t = requestIdleCallback(e, { timeout: l });
 			return () => cancelIdleCallback(t);
@@ -1543,15 +1543,15 @@ function It(e, n, r = {}) {
 		let t = setTimeout(e, l);
 		return () => clearTimeout(t);
 	}
-	function D() {
+	function O() {
 		let t = e.stores.useDevelopStore.getState().photoId;
-		!E && t && t !== T && $(e) && (E = ee(() => {
+		!E && t && t !== T && $(e) && (E = D(() => {
 			E = null;
 			let t = e.stores.useDevelopStore.getState().photoId;
 			t && $(e) && (T = t, u.getState().on || e.develop.prewarmStages());
 		}));
 	}
-	let O = [
+	let k = [
 		u.subscribe((e, t) => {
 			(e.on !== t.on || e.prefs !== t.prefs) && w();
 		}),
@@ -1560,17 +1560,17 @@ function It(e, n, r = {}) {
 		}),
 		n.subscribe(w),
 		e.stores.useDevelopStore.subscribe((e, t) => {
-			e.photoId !== t.photoId && D();
+			e.photoId !== t.photoId && O();
 		}),
 		e.stores.useUIStore.subscribe((e, t) => {
-			e.activeModule !== t.activeModule && D();
+			e.activeModule !== t.activeModule && O();
 		})
 	];
-	return n.sync(), D(), {
+	return n.sync(), O(), {
 		store: u,
 		stop() {
 			g = !0;
-			for (let e of O) e();
+			for (let e of k) e();
 			x(), E?.(), E = null, v(null), p && e.setStageTexture(t, o, null), p = null, d.clear();
 		}
 	};
@@ -1585,7 +1585,7 @@ function zt(e, t) {
 	let n = null, r = () => {
 		let r = t.store.getState().on && e.stores.useDevelopStore.getState().proof && $(e);
 		r && !n ? n = e.ui.notify({
-			message: Lt,
+			message: e.i18n.t(Lt),
 			tone: "warning"
 		}) : !r && n && (n.close(), n = null);
 	}, i = [

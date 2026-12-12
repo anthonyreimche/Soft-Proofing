@@ -31,7 +31,7 @@ function noticeWhenTwice(host: SafelightAPI, view: View): () => void {
   let twice: NoticeHandle | null = null;
   const sync = () => {
     const both = view.store.getState().on && host.stores.useDevelopStore.getState().proof && inDevelop(host);
-    if (both && !twice) twice = host.ui.notify({ message: TWICE_NOTICE, tone: "warning" });
+    if (both && !twice) twice = host.ui.notify({ message: host.i18n.t(TWICE_NOTICE), tone: "warning" });
     else if (!both && twice) {
       twice.close();
       twice = null;
